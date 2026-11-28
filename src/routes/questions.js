@@ -26,6 +26,18 @@ function throwValidation(errors) {
   });
 }
 
+function validateQuestionTypeForSubject(question, exam) {
+  const subject = exam.subject;
+
+  if (!subject || !['TOAN', 'LY', 'HOA', 'SINH', 'ANH'].includes(subject.code)) {
+    throw new AppError('Môn học không nằm trong phạm vi hệ thống', 400);
+  }
+
+  if (subject.code === 'ANH' && question.type !== 'single_choice') {
+    throw new AppError('Tiếng Anh chỉ được sử dụng câu hỏi trắc nghiệm ABCD', 400);
+  }
+}
+
 // GET /api/questions?exam=&type=&q=&page=&limit=
 router.get(
   '/',
@@ -65,10 +77,13 @@ router.post(
   asyncHandler(async (req, res) => {
     const body = getBody(req);
     const examId = assertObjectId(body.exam, 'exam');
-    if (!(await Exam.exists({ _id: examId }))) throw new AppError('Đề thi không tồn tại', 400);
+const exam = await Exam.findById(examId).populate('subject', 'name code');
+
+if (!exam) throw new AppError('Đề thi không tồn tại', 400);
 
     const { value, errors } = validateQuestion(body);
     if (errors.length) throwValidation(errors);
+    validateQuestionTypeForSubject(value, exam);
 
     // Mặc định xếp cuối đề
     const order = Number.isInteger(body.order) && body.order >= 0
@@ -88,6 +103,9 @@ router.put(
     const body = getBody(req);
     const question = await Question.findById(req.params.id);
     if (!question) throw new AppError('Không tìm thấy câu hỏi', 404);
+    const exam = await Exam.findById(question.exam).populate('subject', 'name code');
+
+if (!exam) throw new AppError('Đề thi không tồn tại', 400);
 
     const current = question.toObject();
     const merged = {
@@ -99,15 +117,29 @@ router.put(
       explanation: current.explanation,
       explanationImages: current.explanationImages,
       weight: current.weight,
+      statements: current.statements,
+correctAnswer: current.correctAnswer,
     };
-    ['type', 'content', 'images', 'options', 'correctAnswers', 'explanation', 'explanationImages', 'weight'].forEach(
-      (key) => {
-        if (body[key] !== undefined) merged[key] = body[key];
-      },
-    );
+    [
+  'type',
+  'content',
+  'images',
+  'options',
+  'correctAnswers',
+  'statements',
+  'correctAnswer',
+  'explanation',
+  'explanationImages',
+  'weight',
+].forEach((key) => {
+  if (body[key] !== undefined) {
+    merged[key] = body[key];
+  }
+});
 
     const { value, errors } = validateQuestion(merged);
     if (errors.length) throwValidation(errors);
+    validateQuestionTypeForSubject(value, exam);
 
     question.set(value);
     if (Number.isInteger(body.order) && body.order >= 0) question.order = body.order;

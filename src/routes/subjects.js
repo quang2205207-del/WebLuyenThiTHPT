@@ -18,6 +18,27 @@ const router = express.Router();
 router.param('id', idParam);
 
 const isAdmin = (req) => req.user && req.user.role === 'admin';
+const ALLOWED_SUBJECTS = {
+  TOAN: 'Toán',
+  LY: 'Vật lý',
+  HOA: 'Hóa học',
+  ANH: 'Tiếng Anh',
+  SINH: 'Sinh học',
+};
+
+function validateSubject(name, code) {
+  const normalizedCode = code.trim().toUpperCase();
+
+  if (!ALLOWED_SUBJECTS[normalizedCode]) {
+    throw new AppError('Chỉ được sử dụng 5 môn học: Toán, Vật lý, Hóa học, Tiếng Anh, Sinh học', 400);
+  }
+
+  if (name.trim() !== ALLOWED_SUBJECTS[normalizedCode]) {
+    throw new AppError(`Mã môn ${normalizedCode} phải có tên là ${ALLOWED_SUBJECTS[normalizedCode]}`, 400);
+  }
+
+  return normalizedCode;
+}
 
 // GET /api/subjects — công khai; học sinh chỉ thấy môn đang bật, admin thấy tất cả (lọc ?isActive=)
 router.get(
@@ -49,11 +70,18 @@ router.post(
   adminOnly,
   asyncHandler(async (req, res) => {
     const body = getBody(req);
-    const subject = await Subject.create({
-      name: requireString(body.name, 'Tên môn học', { max: 100 }),
-      code: requireString(body.code, 'Mã môn học', { max: 20 }),
-      description: optionalString(body.description, 'Mô tả', { max: 1000 }),
-    });
+
+const name = requireString(body.name, 'Tên môn học', { max: 100 });
+const code = validateSubject(
+  name,
+  requireString(body.code, 'Mã môn học', { max: 20 }),
+);
+
+const subject = await Subject.create({
+  name,
+  code,
+  description: optionalString(body.description, 'Mô tả', { max: 1000 }),
+});
     sendOk(res, subject, { status: 201, message: 'Tạo môn học thành công' });
   }),
 );
@@ -66,8 +94,16 @@ router.put(
     const subject = await Subject.findById(req.params.id);
     if (!subject) throw new AppError('Không tìm thấy môn học', 404);
 
-    if (body.name !== undefined) subject.name = requireString(body.name, 'Tên môn học', { max: 100 });
-    if (body.code !== undefined) subject.code = requireString(body.code, 'Mã môn học', { max: 20 });
+    const name = body.name !== undefined
+  ? requireString(body.name, 'Tên môn học', { max: 100 })
+  : subject.name;
+
+const code = body.code !== undefined
+  ? requireString(body.code, 'Mã môn học', { max: 20 })
+  : subject.code;
+
+subject.code = validateSubject(name, code);
+subject.name = name;
     if (body.description !== undefined) subject.description = optionalString(body.description, 'Mô tả', { max: 1000 });
     if (body.isActive !== undefined) {
       if (typeof body.isActive !== 'boolean') throw new AppError('isActive phải là true hoặc false', 400);

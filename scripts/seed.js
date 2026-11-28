@@ -19,15 +19,14 @@ const SUBJECTS = [
   { code: 'LY', name: 'Vật lý' },
   { code: 'HOA', name: 'Hóa học' },
   { code: 'SINH', name: 'Sinh học' },
-  { code: 'VAN', name: 'Ngữ văn' },
   { code: 'ANH', name: 'Tiếng Anh' },
-];
+];  
 
 const BLOCKS = [
   { code: 'A00', name: 'Khối A00', subjects: ['TOAN', 'LY', 'HOA'] },
   { code: 'A01', name: 'Khối A01', subjects: ['TOAN', 'LY', 'ANH'] },
   { code: 'B00', name: 'Khối B00', subjects: ['TOAN', 'HOA', 'SINH'] },
-  { code: 'D01', name: 'Khối D01', subjects: ['TOAN', 'VAN', 'ANH'] },
+  { code: 'D07', name: 'Khối D07', subjects: ['TOAN', 'HOA', 'ANH'] },
 ];
 
 const SAMPLE_EXAM = {
@@ -60,12 +59,16 @@ const SAMPLE_EXAM = {
       weight: 2,
     },
     {
-      type: 'true_false',
-      content: 'Hàm số y = sin x tuần hoàn với chu kỳ 2π.',
-      options: [{ text: 'Đúng' }, { text: 'Sai' }],
-      correctAnswers: [0],
-      explanation: 'sin(x + 2π) = sin x với mọi x.',
-    },
+  type: 'true_false',
+  content: 'Xét các nhận định về hàm số y = sin x.',
+  statements: [
+    { label: 'a', content: 'Hàm số y = sin x tuần hoàn.', answer: true },
+    { label: 'b', content: 'Chu kỳ của hàm số là 2π.', answer: true },
+    { label: 'c', content: 'Hàm số y = sin x là hàm số chẵn.', answer: false },
+    { label: 'd', content: 'Giá trị của sin x luôn thuộc đoạn [-1; 1].', answer: true },
+  ],
+  explanation: 'Hàm số sin x là hàm lẻ, có chu kỳ 2π và giá trị thuộc [-1; 1].',
+},
     {
       type: 'single_choice',
       content: 'Tập nghiệm của phương trình x² − 5x + 6 = 0 là:',
@@ -104,12 +107,28 @@ async function main() {
   }
 
   // Môn học
-  const subjectByCode = {};
-  for (const s of SUBJECTS) {
-    const { doc, created } = await findOrCreate(Subject, { code: s.code }, s);
-    subjectByCode[s.code] = doc;
-    if (created) console.log(`✔ Môn học: ${s.name}`);
+  // Môn học
+const subjectByCode = {};
+
+for (const s of SUBJECTS) {
+  let doc = await Subject.findOne({ name: s.name });
+
+  if (!doc) {
+    doc = await Subject.findOne({ code: s.code });
   }
+
+  if (!doc) {
+    doc = await Subject.create(s);
+    console.log(`✔ Môn học: ${s.name}`);
+  } else {
+    doc.name = s.name;
+    doc.code = s.code;
+    await doc.save();
+    console.log(`✔ Đã cập nhật môn: ${s.name}`);
+  }
+
+  subjectByCode[s.code] = doc;
+}
 
   // Khối thi
   const blockByCode = {};
