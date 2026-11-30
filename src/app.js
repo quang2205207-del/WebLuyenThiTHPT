@@ -44,6 +44,7 @@ app.use('/api/exams', require('./routes/exams'));
 app.use('/api/questions', require('./routes/questions'));
 app.use('/api/submissions', require('./routes/submissions'));
 app.use('/api/stats', require('./routes/stats'));
+app.use('/api/stats', require('./routes/analytics')); // thống kê nâng cao (Tuấn)
 
 app.use(notFound);
 app.use(errorHandler);

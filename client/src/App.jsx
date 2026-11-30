@@ -17,6 +17,12 @@ import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 
+// Phần của Tuấn: thống kê, lịch sử, xếp hạng
+import ExamStatsPage from './pages/ExamStatsPage';
+import HistoryPage from './pages/HistoryPage';
+import LeaderboardPage from './pages/LeaderboardPage';
+import StatsPage from './pages/StatsPage';
+
 function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -40,8 +46,13 @@ function AppShell() {
           {/* Nút chuyển chế độ Sáng / Cú đêm ôn thi */}
           <ThemeToggle />
 
+          <Link className="nav-link" to="/exams">Đề thi</Link>
+
           {user ? (
             <>
+              <Link className="nav-link" to="/history">Lịch sử</Link>
+              <Link className="nav-link" to="/stats">Thống kê</Link>
+              <Link className="nav-link" to="/leaderboard">Xếp hạng</Link>
               {user.role === 'admin' && <Link className="nav-link" to="/admin">Quản trị</Link>}
               <Link className="nav-user" to="/profile">
                 <span className="nav-avatar">{(user.name || 'H').trim().charAt(0).toUpperCase()}</span>
@@ -123,6 +134,10 @@ export default function App() {
         <Route path="exams" element={<ExamsPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="exams/:id/stats" element={<ExamStatsPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="stats" element={<StatsPage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['admin']} />}>
           <Route path="admin" element={<AdminLayout />}>

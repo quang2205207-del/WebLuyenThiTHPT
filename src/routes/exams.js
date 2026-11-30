@@ -25,6 +25,7 @@ const {
   validateQuestionList,
 } = require('../services/examService');
 const { optionalAuth, adminOnly } = require('../middleware/auth');
+const { accentInsensitiveRegex } = require('../utils/vietnamese');
 
 const router = express.Router();
 router.param('id', idParam);
@@ -78,7 +79,8 @@ function buildExamFilter(req) {
   }
 
   const q = queryString(req.query.q);
-  if (q) filter.title = new RegExp(escapeRegex(q), 'i');
+  // Tìm không phân biệt dấu: "toan" vẫn ra "Toán"
+  if (q) filter.title = accentInsensitiveRegex(q);
 
   const subjects = csv(req.query.subject);
   if (subjects.length) {
