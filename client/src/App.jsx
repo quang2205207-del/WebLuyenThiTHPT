@@ -6,6 +6,10 @@ import StudyNotebookCard from './components/StudyNotebookCard';
 import StudyStation from './components/StudyStation';
 import ThemeToggle from './components/ThemeToggle';
 import AdminPage from './pages/AdminPage';
+import AdminBlocksPage from './pages/AdminBlocksPage';
+import AdminExamsPage from './pages/AdminExamsPage';
+import AdminLayout from './pages/AdminLayout';
+import AdminSubjectsPage from './pages/AdminSubjectsPage';
 import ExamsPage from './pages/ExamsPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
@@ -121,7 +125,12 @@ export default function App() {
           <Route path="profile" element={<ProfilePage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['admin']} />}>
-          <Route path="admin" element={<AdminPage />} />
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<AdminPage />} />
+            <Route path="exams" element={<AdminExamsPage />} />
+            <Route path="subjects" element={<AdminSubjectsPage />} />
+            <Route path="blocks" element={<AdminBlocksPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

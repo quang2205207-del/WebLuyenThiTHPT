@@ -19,11 +19,37 @@ router.param('id', idParam);
 
 // Kiểm tra danh sách môn thuộc khối: là mảng id hợp lệ, không trùng và tồn tại.
 async function parseSubjectIds(value) {
-  if (!Array.isArray(value)) throw new AppError('subjects phải là mảng id môn học', 400);
-  if (!value.every(isObjectId)) throw new AppError('subjects chứa id không hợp lệ', 400);
+  if (!Array.isArray(value)) {
+    throw new AppError('subjects phải là mảng id môn học', 400);
+  }
+
+  if (!value.every(isObjectId)) {
+    throw new AppError('subjects chứa id không hợp lệ', 400);
+  }
+
   const ids = [...new Set(value)];
-  const found = await Subject.countDocuments({ _id: { $in: ids } });
-  if (found !== ids.length) throw new AppError('Có môn học trong danh sách không tồn tại', 400);
+
+  const subjects = await Subject.find({
+    _id: { $in: ids },
+  }).select('code name').lean();
+
+  if (subjects.length !== ids.length) {
+    throw new AppError('Có môn học trong danh sách không tồn tại', 400);
+  }
+
+  const allowedCodes = ['TOAN', 'LY', 'HOA', 'ANH', 'SINH'];
+
+  const invalidSubject = subjects.find(
+    (subject) => !allowedCodes.includes(subject.code),
+  );
+
+  if (invalidSubject) {
+    throw new AppError(
+      `Môn ${invalidSubject.name} không nằm trong phạm vi hệ thống`,
+      400,
+    );
+  }
+
   return ids;
 }
 

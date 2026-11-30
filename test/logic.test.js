@@ -92,10 +92,19 @@ test('validate: multiple_choice cho phép nhiều đáp án đúng', () => {
   assert.deepEqual(value.correctAnswers, [0, 2]);
 });
 
-test('validate: true_false tự có 2 lựa chọn Đúng/Sai', () => {
-  const { errors, value } = validateQuestion({ type: 'true_false', content: 'x', correctAnswers: [0] });
+test('validate: true_false yêu cầu statements và mỗi ý có đáp án Đúng/Sai', () => {
+  const { errors, value } = validateQuestion({
+    type: 'true_false',
+    content: 'x',
+    statements: [
+      { label: 'a', content: 'Ý a', answer: true },
+      { label: 'b', content: 'Ý b', answer: false },
+      { label: 'c', content: 'Ý c', answer: true },
+      { label: 'd', content: 'Ý d', answer: false }
+    ]
+  });
+
   assert.deepEqual(errors, []);
-  assert.deepEqual(value.options.map((o) => o.text), ['Đúng', 'Sai']);
 });
 
 test('validate: bắt các lỗi thường gặp', () => {
