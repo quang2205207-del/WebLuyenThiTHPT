@@ -6,6 +6,10 @@ import StudyNotebookCard from './components/StudyNotebookCard';
 import StudyStation from './components/StudyStation';
 import ThemeToggle from './components/ThemeToggle';
 import AdminPage from './pages/AdminPage';
+import AdminBlocksPage from './pages/AdminBlocksPage';
+import AdminExamsPage from './pages/AdminExamsPage';
+import AdminLayout from './pages/AdminLayout';
+import AdminSubjectsPage from './pages/AdminSubjectsPage';
 import ExamsPage from './pages/ExamsPage';
 import ExamTakingPage from './pages/ExamTakingPage';
 import ExamResultPage from './pages/ExamResultPage';
@@ -14,6 +18,12 @@ import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+
+// Phần của Tuấn: thống kê, lịch sử, xếp hạng
+import ExamStatsPage from './pages/ExamStatsPage';
+import HistoryPage from './pages/HistoryPage';
+import LeaderboardPage from './pages/LeaderboardPage';
+import StatsPage from './pages/StatsPage';
 
 function AppShell() {
   const { user, logout } = useAuth();
@@ -39,14 +49,14 @@ function AppShell() {
           {/* Nút chuyển chế độ Sáng / Cú đêm ôn thi */}
           <ThemeToggle />
 
+          <Link className="nav-link" to="/exams">Đề thi</Link>
+
           {user ? (
             <>
-              {user.role === 'admin' && (
-                <Link className="nav-link" to="/admin">
-                  Quản trị
-                </Link>
-              )}
-
+              <Link className="nav-link" to="/history">Lịch sử</Link>
+              <Link className="nav-link" to="/stats">Thống kê</Link>
+              <Link className="nav-link" to="/leaderboard">Xếp hạng</Link>
+              {user.role === 'admin' && <Link className="nav-link" to="/admin">Quản trị</Link>}
               <Link className="nav-user" to="/profile">
                 <span className="nav-avatar">
                   {(user.name || 'H').trim().charAt(0).toUpperCase()}
@@ -188,32 +198,23 @@ export default function App() {
 
         {/* Các trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
-
-          <Route
-            path="profile"
-            element={<ProfilePage />}
-          />
-
-          {/* Trang làm bài thi */}
-          <Route
-            path="exam/:examId"
-            element={<ExamTakingPage />}
-          />
-
-          {/* Trang kết quả bài thi */}
-          <Route
-            path="exam-result/:submissionId"
-            element={<ExamResultPage />}
-          />
-
+<Route path="profile" element={<ProfilePage />} />
+<Route path="exam/:examId" element={<ExamTakingPage />} />
+<Route path="exam-result/:submissionId" element={<ExamResultPage />} />
+<Route path="exams/:id/stats" element={<ExamStatsPage />} />
+<Route path="history" element={<HistoryPage />} />
+<Route path="stats" element={<StatsPage />} />
+<Route path="leaderboard" element={<LeaderboardPage />} />
         </Route>
 
         {/* Trang quản trị */}
         <Route element={<ProtectedRoute roles={['admin']} />}>
-          <Route
-            path="admin"
-            element={<AdminPage />}
-          />
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<AdminPage />} />
+            <Route path="exams" element={<AdminExamsPage />} />
+            <Route path="subjects" element={<AdminSubjectsPage />} />
+            <Route path="blocks" element={<AdminBlocksPage />} />
+          </Route>
         </Route>
 
         {/* Đường dẫn không tồn tại */}

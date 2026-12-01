@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
-import { apiRequest } from '../api';
+import { examApi } from '../api';
+import Pager from '../components/Pager';
+import '../stats.css';
 
 const PAGE_SIZE = 12;
 
@@ -10,6 +12,17 @@ const DIFFICULTY_LABELS = {
   medium: 'Trung bình',
   hard: 'Nâng cao',
 };
+
+const SORT_LABELS = {
+  newest: 'Mới nhất',
+  oldest: 'Cũ nhất',
+  popular: 'Nhiều lượt làm nhất',
+  year_desc: 'Năm giảm dần',
+  year_asc: 'Năm tăng dần',
+  title: 'Tên A → Z',
+};
+
+const FILTER_KEYS = ['subject', 'block', 'year', 'difficulty', 'sort'];
 
 function formatDuration(minutes) {
   if (!Number.isFinite(minutes) || minutes < 1)
@@ -22,15 +35,55 @@ function formatDuration(minutes) {
 
 export default function ExamsPage() {
   const { token } = useAuth();
+  // Toàn bộ bộ lọc nằm trên URL (?q=&subject=&year=...) nên F5 hoặc gửi link vẫn giữ nguyên kết quả.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get('q') || '';
+  const page = Math.max(parseInt(searchParams.get('page'), 10) || 1, 1);
+  const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) || '']));
+  const paramsKey = searchParams.toString();
 
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(query);
+  const [options, setOptions] = useState({ subjects: [], blocks: [], years: [], difficulties: [], sorts: [] });
   const [exams, setExams] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Cập nhật URL; đổi bộ lọc thì quay về trang 1 (trừ khi chính là đổi trang)
+  function updateParams(patch) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      Object.entries(patch).forEach(([key, value]) => {
+        if (value) next.set(key, String(value));
+        else next.delete(key);
+      });
+      if (!('page' in patch)) next.delete('page');
+      return next;
+    });
+  }
+
+  // Dữ liệu cho các ô lọc (môn, khối, năm, độ khó, sắp xếp)
+  useEffect(() => {
+    let active = true;
+    examApi
+      .filters(token)
+      .then((response) => active && setOptions(response.data))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  // Gõ xong 400ms mới tìm, tránh gọi API sau mỗi phím
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const trimmed = search.trim();
+      if (trimmed !== query) updateParams({ q: trimmed });
+    }, 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   useEffect(() => {
     let active = true;
@@ -38,15 +91,8 @@ export default function ExamsPage() {
     setLoading(true);
     setError('');
 
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(PAGE_SIZE),
-      sort: 'newest',
-    });
-
-    if (query) params.set('q', query);
-
-    apiRequest(`/exams?${params.toString()}`, { token })
+    examApi
+      .list(token, { page, limit: PAGE_SIZE, q: query, ...filters, sort: filters.sort || 'newest' })
       .then((response) => {
         if (!active) return;
 
@@ -68,13 +114,20 @@ export default function ExamsPage() {
     return () => {
       active = false;
     };
-  }, [page, query, reloadKey, token]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramsKey, reloadKey, token]);
 
   function handleSearch(event) {
     event.preventDefault();
-    setPage(1);
-    setQuery(search.trim());
+    updateParams({ q: search.trim() });
   }
+
+  function resetFilters() {
+    setSearch('');
+    setSearchParams({});
+  }
+
+  const hasFilter = Boolean(query) || FILTER_KEYS.some((key) => key !== 'sort' && filters[key]);
 
   return (
     <section className="exam-list-page">
@@ -125,16 +178,75 @@ export default function ExamsPage() {
         </button>
       </form>
 
-      <div className="exam-results-heading">
-        <h2>
-          {query
-            ? `Kết quả cho “${query}”`
-            : 'Đề thi mới nhất'}
-        </h2>
+      <div className="filter-row">
+        <select
+          className="filter-select"
+          value={filters.subject}
+          onChange={(event) => updateParams({ subject: event.target.value })}
+          aria-label="Lọc theo môn"
+        >
+          <option value="">Tất cả môn</option>
+          {options.subjects.map((subject) => (
+            <option key={subject._id} value={subject._id}>{subject.name}</option>
+          ))}
+        </select>
 
-        {pagination && (
-          <span>{pagination.total} đề thi</span>
+        <select
+          className="filter-select"
+          value={filters.block}
+          onChange={(event) => updateParams({ block: event.target.value })}
+          aria-label="Lọc theo khối thi"
+        >
+          <option value="">Tất cả khối</option>
+          {options.blocks.map((block) => (
+            <option key={block._id} value={block._id}>{block.code}</option>
+          ))}
+        </select>
+
+        <select
+          className="filter-select"
+          value={filters.year}
+          onChange={(event) => updateParams({ year: event.target.value })}
+          aria-label="Lọc theo năm"
+        >
+          <option value="">Tất cả năm</option>
+          {options.years.map((year) => (
+            <option key={year} value={year}>{year}</option>
+          ))}
+        </select>
+
+        <select
+          className="filter-select"
+          value={filters.difficulty}
+          onChange={(event) => updateParams({ difficulty: event.target.value })}
+          aria-label="Lọc theo độ khó"
+        >
+          <option value="">Mọi độ khó</option>
+          {options.difficulties.map((item) => (
+            <option key={item.value} value={item.value}>{DIFFICULTY_LABELS[item.value] || item.label}</option>
+          ))}
+        </select>
+
+        <select
+          className="filter-select"
+          value={filters.sort}
+          onChange={(event) => updateParams({ sort: event.target.value })}
+          aria-label="Sắp xếp"
+        >
+          <option value="">Sắp xếp: Mới nhất</option>
+          {options.sorts.filter((sort) => sort !== 'newest').map((sort) => (
+            <option key={sort} value={sort}>{SORT_LABELS[sort] || sort}</option>
+          ))}
+        </select>
+
+        {hasFilter && (
+          <button className="button quiet" type="button" onClick={resetFilters}>Xóa bộ lọc</button>
         )}
+      </div>
+
+      <div className="exam-results-heading">
+        <h2>{query ? `Kết quả cho “${query}”` : hasFilter ? 'Kết quả đã lọc' : 'Đề thi mới nhất'}</h2>
+        {pagination && <span>{pagination.total} đề thi</span>}
       </div>
 
       {/* Thông báo lỗi */}
@@ -166,19 +278,10 @@ export default function ExamsPage() {
         <div className="exam-state">
 
           <span className="empty-icon">⌕</span>
-
-          <h2>
-            {query
-              ? 'Chưa tìm thấy đề phù hợp'
-              : 'Chưa có đề thi được xuất bản'}
-          </h2>
-
+          <h2>{hasFilter ? 'Chưa tìm thấy đề phù hợp' : 'Chưa có đề thi được xuất bản'}</h2>
           <p className="muted">
-            {query
-              ? 'Thử từ khóa khác để tìm đề thi.'
-              : 'Đề thi mới sẽ xuất hiện tại đây khi được đăng tải.'}
+            {hasFilter ? 'Thử đổi từ khóa hoặc bỏ bớt bộ lọc.' : 'Đề thi mới sẽ xuất hiện tại đây khi được đăng tải.'}
           </p>
-
         </div>
       ) : (
         <div className="exam-grid">
@@ -216,105 +319,12 @@ export default function ExamsPage() {
 
               <div className="exam-card-meta">
 
-                {exam.year && (
-                  <span>{exam.year}</span>
-                )}
-
-                <span>
-                  {formatDuration(exam.durationMinutes)}
-                </span>
-
-                <span>
-                  {exam.questionCount || 0} câu hỏi
-                </span>
-
-              </div>
-
-              {/* Nút bắt đầu làm bài thi */}
-              <div style={{ marginTop: 20 }}>
-
-                {exam.questionCount > 0 ? (
-
-                  <Link
-                    className="button primary"
-                    to={
-                      token
-                        ? `/exam/${exam._id}`
-                        : '/login'
-                    }
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    {token
-                      ? 'Bắt đầu làm bài →'
-                      : 'Đăng nhập để làm bài'}
-                  </Link>
-
-                ) : (
-
-                  <button
-                    className="button secondary"
-                    disabled
-                    style={{ width: '100%' }}
-                  >
-                    Đề thi chưa có câu hỏi
-                  </button>
-
-                )}
-
-              </div>
-
-            </article>
           ))}
 
         </div>
       )}
 
-      {/* Phân trang */}
-      {pagination && pagination.totalPages > 1 && (
-
-        <nav
-          className="exam-pagination"
-          aria-label="Phân trang đề thi"
-        >
-
-          <button
-            className="button secondary small"
-            type="button"
-            onClick={() =>
-              setPage((current) =>
-                Math.max(1, current - 1)
-              )
-            }
-            disabled={!pagination.hasPrev || loading}
-          >
-            ← Trước
-          </button>
-
-          <span>
-            Trang {pagination.page} / {pagination.totalPages}
-          </span>
-
-          <button
-            className="button secondary small"
-            type="button"
-            onClick={() =>
-              setPage((current) => current + 1)
-            }
-            disabled={!pagination.hasNext || loading}
-          >
-            Tiếp →
-          </button>
-
-        </nav>
-      )}
-
+      <Pager pagination={pagination} loading={loading} onPage={(next) => updateParams({ page: next })} />
     </section>
   );
 }
