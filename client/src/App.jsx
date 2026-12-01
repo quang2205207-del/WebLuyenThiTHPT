@@ -11,6 +11,8 @@ import AdminExamsPage from './pages/AdminExamsPage';
 import AdminLayout from './pages/AdminLayout';
 import AdminSubjectsPage from './pages/AdminSubjectsPage';
 import ExamsPage from './pages/ExamsPage';
+import ExamTakingPage from './pages/ExamTakingPage';
+import ExamResultPage from './pages/ExamResultPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
@@ -42,6 +44,7 @@ function AppShell() {
           <span className="brand-mark">L</span>
           <span>Luyện đề <strong>THPT</strong></span>
         </Link>
+
         <nav className="nav-actions">
           {/* Nút chuyển chế độ Sáng / Cú đêm ôn thi */}
           <ThemeToggle />
@@ -55,23 +58,48 @@ function AppShell() {
               <Link className="nav-link" to="/leaderboard">Xếp hạng</Link>
               {user.role === 'admin' && <Link className="nav-link" to="/admin">Quản trị</Link>}
               <Link className="nav-user" to="/profile">
-                <span className="nav-avatar">{(user.name || 'H').trim().charAt(0).toUpperCase()}</span>
-                <span className="nav-user-name">{user.name}</span>
+                <span className="nav-avatar">
+                  {(user.name || 'H').trim().charAt(0).toUpperCase()}
+                </span>
+
+                <span className="nav-user-name">
+                  {user.name}
+                </span>
               </Link>
-              <button className="button quiet" onClick={handleLogout}>Đăng xuất</button>
+
+              <button
+                className="button quiet"
+                onClick={handleLogout}
+              >
+                Đăng xuất
+              </button>
             </>
           ) : (
             <>
-              <Link className="nav-link" to="/login">Đăng nhập</Link>
-              <Link className="button primary small" to="/register">Tạo tài khoản</Link>
+              <Link className="nav-link" to="/login">
+                Đăng nhập
+              </Link>
+
+              <Link className="button primary small" to="/register">
+                Tạo tài khoản
+              </Link>
             </>
           )}
         </nav>
       </header>
-      <main className="main-content"><Outlet /></main>
+
+      <main className="main-content">
+        <Outlet />
+      </main>
+
       <footer className="site-footer">
-        <span>© {new Date().getFullYear()} Luyện đề THPT • Sĩ tử 2k... Quyết Đỗ Nguyện Vọng 1</span>
-        <span>Học chắc từng ngày ✦ Vững vàng phòng thi</span>
+        <span>
+          © {new Date().getFullYear()} Luyện đề THPT • Sĩ tử 2k... Quyết Đỗ Nguyện Vọng 1
+        </span>
+
+        <span>
+          Học chắc từng ngày ✦ Vững vàng phòng thi
+        </span>
       </footer>
 
       {/* Huy hiệu tiếp sức sĩ tử nổi ở góc phải */}
@@ -90,37 +118,68 @@ function HomePage() {
     <div className="homepage-wrapper">
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow">🚀 Nền tảng luyện thi THPT Quốc Gia</div>
-          <h1>Chạm gần hơn đến<br /><span>cánh cổng Đại học.</span></h1>
+          <div className="eyebrow">
+            🚀 Nền tảng luyện thi THPT Quốc Gia
+          </div>
+
+          <h1>
+            Chạm gần hơn đến
+            <br />
+            <span>cánh cổng Đại học.</span>
+          </h1>
+
           <p className="muted">
-            Ôn luyện theo ma trận đề mới nhất, phân tích điểm yếu và rèn luyện phản xạ phòng thi bấm giờ thực chiến.
+            Ôn luyện theo ma trận đề mới nhất, phân tích điểm yếu
+            và rèn luyện phản xạ phòng thi bấm giờ thực chiến.
           </p>
+
           {!loading && (
             <div className="hero-actions">
               {user ? (
-                <Link className="button primary large-btn" to="/exams">
-                  Bắt đầu luyện đề <span aria-hidden="true">→</span>
+                <Link
+                  className="button primary large-btn"
+                  to="/exams"
+                >
+                  Bắt đầu luyện đề
+                  <span aria-hidden="true"> →</span>
                 </Link>
               ) : (
                 <>
-                  <Link className="button primary" to="/register">Bắt đầu miễn phí <span aria-hidden="true">→</span></Link>
-                  <Link className="button secondary" to="/login">Tôi đã có tài khoản</Link>
+                  <Link
+                    className="button primary"
+                    to="/register"
+                  >
+                    Bắt đầu miễn phí
+                    <span aria-hidden="true"> →</span>
+                  </Link>
+
+                  <Link
+                    className="button secondary"
+                    to="/login"
+                  >
+                    Tôi đã có tài khoản
+                  </Link>
                 </>
               )}
             </div>
           )}
-          <div className="hero-footnote"><span className="status-dot" /> Tiến bộ mỗi ngày • Vững vàng kiến thức 9+</div>
+
+          <div className="hero-footnote">
+            <span className="status-dot" />
+            Tiến bộ mỗi ngày • Vững vàng kiến thức 9+
+          </div>
         </div>
+
         <div className="hero-visual">
           <div className="visual-orbit orbit-one" />
           <div className="visual-orbit orbit-two" />
-          
+
           {/* Sổ tay mục tiêu học tập tương tác trực tiếp */}
           <StudyNotebookCard />
         </div>
       </section>
 
-      {/* Trạm Tiếp Sức Sĩ Tử (Lofi Chill, Thư Động Lực, Hộp Quà 10 Điểm, Mục Tiêu NV1) */}
+      {/* Trạm Tiếp Sức Sĩ Tử */}
       <StudyStation />
     </div>
   );
@@ -130,15 +189,25 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
+
+        {/* Trang chủ */}
         <Route index element={<HomePage />} />
+
+        {/* Danh sách đề thi */}
         <Route path="exams" element={<ExamsPage />} />
+
+        {/* Các trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
-          <Route path="profile" element={<ProfilePage />} />
-          <Route path="exams/:id/stats" element={<ExamStatsPage />} />
-          <Route path="history" element={<HistoryPage />} />
-          <Route path="stats" element={<StatsPage />} />
-          <Route path="leaderboard" element={<LeaderboardPage />} />
+<Route path="profile" element={<ProfilePage />} />
+<Route path="exam/:examId" element={<ExamTakingPage />} />
+<Route path="exam-result/:submissionId" element={<ExamResultPage />} />
+<Route path="exams/:id/stats" element={<ExamStatsPage />} />
+<Route path="history" element={<HistoryPage />} />
+<Route path="stats" element={<StatsPage />} />
+<Route path="leaderboard" element={<LeaderboardPage />} />
         </Route>
+
+        {/* Trang quản trị */}
         <Route element={<ProtectedRoute roles={['admin']} />}>
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminPage />} />
@@ -147,12 +216,36 @@ export default function App() {
             <Route path="blocks" element={<AdminBlocksPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+
+        {/* Đường dẫn không tồn tại */}
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+
       </Route>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+
+      {/* Các trang xác thực */}
+      <Route
+        path="/login"
+        element={<LoginPage />}
+      />
+
+      <Route
+        path="/register"
+        element={<RegisterPage />}
+      />
+
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage />}
+      />
+
+      <Route
+        path="/reset-password/:token"
+        element={<ResetPasswordPage />}
+      />
+
     </Routes>
   );
 }
