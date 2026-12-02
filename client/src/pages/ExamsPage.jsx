@@ -59,6 +59,14 @@ export default function ExamsPage() {
               <span>{e.year}</span><span>{DIFFICULTY_LABELS[e.difficulty]}</span><span>{e.durationMinutes} phút</span><span>{e.attemptCount || 0} lượt làm</span>
             </div>
             <Link className="exam-stats-link" to={`/exams/${e._id}/stats`}>Thống kê đề này →</Link>
+            {/* Nút làm bài (của Chính): đề có câu hỏi mới cho làm */}
+            {e.questionCount > 0 ? (
+              <Link className="button primary" to={token ? `/exam/${e._id}` : '/login'}>
+                {token ? 'Bắt đầu làm bài →' : 'Đăng nhập để làm bài'}
+              </Link>
+            ) : (
+              <button className="button secondary" disabled>Đề thi chưa có câu hỏi</button>
+            )}
           </article>
         ))}
       </div>

@@ -33,6 +33,28 @@ router.param('id', idParam);
 const isAdmin = (req) => req.user && req.user.role === 'admin';
 
 const DIFFICULTY_LABELS = { easy: 'Dễ', medium: 'Trung bình', hard: 'Khó' };
+const ALLOWED_SUBJECT_CODES = ['TOAN', 'LY', 'HOA', 'SINH', 'ANH'];
+
+function validateSubjectCode(subject) {
+  if (!ALLOWED_SUBJECT_CODES.includes(subject.code)) {
+    throw new AppError('Môn học không nằm trong phạm vi hệ thống', 400);
+  }
+}
+
+function validateQuestionTypesForSubject(questions, subject) {
+  const allowedTypes = subject.code === 'ANH'
+    ? ['single_choice']
+    : ['single_choice', 'true_false', 'short_answer', 'multiple_choice'];
+
+  questions.forEach((question, index) => {
+    if (!allowedTypes.includes(question.value.type)) {
+      throw new AppError(
+        `Câu ${index + 1}: Kiểu câu hỏi không phù hợp với môn ${subject.name}`,
+        400,
+      );
+    }
+  });
+}
 
 // Kiểu sắp xếp cho danh sách đề (?sort=)
 const SORTS = {
@@ -167,9 +189,13 @@ async function parseExamBody(body, { partial }) {
   if (!partial || has('title')) data.title = requireString(body.title, 'Tiêu đề', { max: 200 });
 
   if (!partial || has('subject')) {
-    await ensureExists(Subject, body.subject, 'Môn học');
-    data.subject = body.subject;
-  }
+  await ensureExists(Subject, body.subject, 'Môn học');
+
+  const subject = await Subject.findById(body.subject).lean();
+  validateSubjectCode(subject);
+
+  data.subject = body.subject;
+}
 
   if (has('block')) {
     if (body.block === null || body.block === '') data.block = null;
@@ -220,7 +246,15 @@ router.post(
   asyncHandler(async (req, res) => {
     const body = getBody(req);
     const data = await parseExamBody(body, { partial: false });
-    const questions = body.questions === undefined ? [] : validateQuestionList(body.questions);
+const subject = await Subject.findById(data.subject).lean();
+
+const questions = body.questions === undefined
+  ? []
+  : validateQuestionList(body.questions);
+
+if (questions.length) {
+  validateQuestionTypesForSubject(questions, subject);
+}
 
     if (data.isPublished && questions.length === 0) {
       throw new AppError('Đề thi phải có ít nhất 1 câu hỏi mới được xuất bản', 400);
@@ -254,7 +288,19 @@ router.put(
     if (!exam) throw new AppError('Không tìm thấy đề thi', 404);
 
     const data = await parseExamBody(body, { partial: true });
-    const questions = body.questions === undefined ? null : validateQuestionList(body.questions);
+
+const subjectId = data.subject || exam.subject;
+const subject = await Subject.findById(subjectId).lean();
+
+validateSubjectCode(subject);
+
+const questions = body.questions === undefined
+  ? null
+  : validateQuestionList(body.questions);
+
+if (questions) {
+  validateQuestionTypesForSubject(questions, subject);
+}
 
     const finalCount = questions ? questions.length : exam.questionCount;
     const finalPublished = data.isPublished !== undefined ? data.isPublished : exam.isPublished;
