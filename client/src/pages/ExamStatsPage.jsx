@@ -2,135 +2,46 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { statsApi } from '../api';
-import { HistogramChart } from '../components/StatsCharts';
-import { DIFFICULTY_LABELS, formatScore, formatSeconds } from '../utils/format';
+import { formatScore } from '../utils/format';
 import '../stats.css';
 
+// Thống kê 1 đề: tổng quan, phổ điểm (biểu đồ cột bằng div), thành tích của tôi
 export default function ExamStatsPage() {
-  const { id } = useParams();
+  const { id } = useParams(); // lấy :id từ URL /exams/:id/stats
   const { token } = useAuth();
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    statsApi
-      .examStats(token, id)
-      .then((response) => active && setData(response.data))
-      .catch((requestError) => {
-        if (active) setError(requestError.message || 'Không thể tải thống kê đề thi.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+    statsApi.examStats(token, id).then((r) => setData(r.data)).catch((e) => setError(e.message));
   }, [token, id]);
 
-  const back = <Link className="button secondary" to="/exams">← Kho đề</Link>;
+  if (error) return <section className="stats-page"><p>{error}</p><Link to="/exams">← Kho đề</Link></section>;
+  if (!data) return <section className="stats-page"><p>Đang tải...</p></section>;
 
-  if (loading) return <section className="stats-page"><div className="exam-state" role="status">Đang tải...</div></section>;
-  if (error) {
-    return (
-      <section className="stats-page">
-        <div className="notice error exam-notice" role="alert"><span>{error}</span>{back}</div>
-      </section>
-    );
-  }
-
-  const { exam, summary, distribution, mine, hardestQuestions } = data;
-  const cards = [
-    { label: 'Lượt làm', value: summary.attempts },
-    { label: 'Số người làm', value: summary.participants },
-    { label: 'Điểm trung bình', value: formatScore(summary.avgScore) },
-    { label: 'Cao nhất', value: formatScore(summary.maxScore) },
-    { label: 'Thấp nhất', value: formatScore(summary.minScore) },
-    { label: 'Thời gian TB', value: formatSeconds(summary.avgTimeSeconds) },
-  ];
+  const { exam, summary, distribution, mine } = data;
+  const max = Math.max(1, ...distribution.map((b) => b.count));
 
   return (
     <section className="stats-page">
-      <div className="exam-list-heading">
-        <div>
-          <div className="eyebrow">{exam.subject?.name || 'Đề thi'}</div>
-          <h1>{exam.title}</h1>
-          <p className="muted">
-            {[exam.year, DIFFICULTY_LABELS[exam.difficulty], `${exam.durationMinutes} phút`, `${exam.questionCount || 0} câu`]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
-        {back}
+      <Link to="/exams">← Kho đề</Link>
+      <h1>{exam.title}</h1>
+      <p className="muted">{exam.subject?.name} · {exam.questionCount} câu</p>
+      <div className="stat-cards">
+        {[['Lượt làm', summary.attempts], ['Số người làm', summary.participants], ['Điểm TB', formatScore(summary.avgScore)], ['Cao nhất', formatScore(summary.maxScore)]].map(([l, v]) => (
+          <div className="stat-card" key={l}><span className="stat-label">{l}</span><strong className="stat-value">{v}</strong></div>
+        ))}
       </div>
-
-      {summary.attempts === 0 ? (
-        <div className="exam-state">
-          <span className="empty-icon">✦</span>
-          <h2>Chưa có ai làm đề này</h2>
-          <p className="muted">Thống kê sẽ xuất hiện sau lần nộp bài đầu tiên.</p>
-        </div>
-      ) : (
-        <>
-          <div className="stat-cards stat-cards-6">
-            {cards.map((card) => (
-              <div className="stat-card" key={card.label}>
-                <span className="stat-label">{card.label}</span>
-                <strong className="stat-value">{card.value}</strong>
-              </div>
-            ))}
-          </div>
-
-          <div className="stats-card">
-            <h2>Phổ điểm</h2>
-            <HistogramChart data={distribution} />
-          </div>
-        </>
-      )}
-
       <div className="stats-card">
-        <h2>Thành tích của bạn trên đề này</h2>
-        {mine.attempts === 0 ? (
-          <p className="muted">Bạn chưa làm đề này.</p>
-        ) : (
-          <div className="streak-row">
-            <div className="streak-item"><strong>{mine.attempts}</strong><span>lần đã làm</span></div>
-            <div className="streak-item"><strong>{formatScore(mine.bestScore)}</strong><span>điểm tốt nhất</span></div>
-            <div className="streak-item">
-              <strong>{mine.rank ? `#${mine.rank}` : '—'}</strong>
-              <span>hạng / {mine.participants} người</span>
-            </div>
-          </div>
-        )}
+        <h2>Phổ điểm</h2>
+        {distribution.map((b) => (
+          <div className="bar-row" key={b.label}><span>{b.label}</span><div className="bar" style={{ width: `${(b.count / max) * 100}%` }} /><span>{b.count}</span></div>
+        ))}
       </div>
-
-      {hardestQuestions && hardestQuestions.length > 0 && (
-        <div className="stats-card">
-          <h2>Câu hỏi sai nhiều nhất (dành cho quản trị)</h2>
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr><th>Câu</th><th>Nội dung</th><th>Đúng</th><th>Sai</th><th>Bỏ trống</th><th>Tỉ lệ sai</th></tr>
-              </thead>
-              <tbody>
-                {hardestQuestions.map((q) => (
-                  <tr key={q.question}>
-                    <td>{q.number}</td>
-                    <td>{q.content}</td>
-                    <td>{q.correct}</td>
-                    <td>{q.wrong}</td>
-                    <td>{q.skipped}</td>
-                    <td><strong>{Math.round(q.missRate * 100)}%</strong></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <div className="stats-card">
+        <h2>Thành tích của bạn</h2>
+        {mine.attempts ? <p>Đã làm {mine.attempts} lần · Điểm tốt nhất {formatScore(mine.bestScore)} · Hạng #{mine.rank} / {summary.participants} người</p> : <p className="muted">Bạn chưa làm đề này.</p>}
+      </div>
     </section>
   );
 }
