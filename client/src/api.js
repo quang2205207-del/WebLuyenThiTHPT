@@ -53,14 +53,10 @@ export const userApi = {
 };
 
 // ---- Phần của Tuấn: tìm kiếm/lọc đề, lịch sử, thống kê, xếp hạng ----
-function toQuery(params = {}) {
-  const sp = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') sp.set(key, String(value));
-  });
-  const text = sp.toString();
-  return text ? `?${text}` : '';
-}
+const toQuery = (params = {}) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  return q ? `?${q}` : '';
+};
 
 export const examApi = {
   list: (token, params) => apiRequest(`/exams${toQuery(params)}`, { token }),
@@ -71,31 +67,16 @@ export const statsApi = {
   history: (token, params) => apiRequest(`/stats/history${toQuery(params)}`, { token }),
   overview: (token) => apiRequest('/stats/overview', { token }),
   leaderboard: (token, params) => apiRequest(`/stats/leaderboard${toQuery(params)}`, { token }),
-  // Thống kê nâng cao (routes/analytics.js)
-  activity: (token, params) => apiRequest(`/stats/activity${toQuery(params)}`, { token }),
-  examStats: (token, examId) => apiRequest(`/stats/exams/${encodeURIComponent(examId)}`, { token }),
-  recommendations: (token, params) => apiRequest(`/stats/recommendations${toQuery(params)}`, { token }),
+  // routes/analytics.js
+  activity: (token) => apiRequest('/stats/activity', { token }),
+  examStats: (token, id) => apiRequest(`/stats/exams/${id}`, { token }),
+  recommendations: (token) => apiRequest('/stats/recommendations', { token }),
   myRank: (token, params) => apiRequest(`/stats/leaderboard/me${toQuery(params)}`, { token }),
 };
 
-// Tải lịch sử làm bài dạng CSV (cần gửi kèm token nên không dùng thẻ <a> thường được)
-export async function downloadHistoryCsv(token, params) {
-  let response;
-  try {
-    response = await fetch(`${API_URL}/api/stats/history/export${toQuery(params)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  } catch {
-    throw new ApiError('Không kết nối được máy chủ', 0);
-  }
-  if (!response.ok) {
-    let message = 'Không thể xuất file';
-    try {
-      message = (await response.json()).message || message;
-    } catch {
-      /* body không phải JSON */
-    }
-    throw new ApiError(message, response.status);
-  }
-  return response.blob();
+// Tải CSV: thẻ <a> không gửi được header Authorization nên dùng fetch + Blob
+export async function downloadHistoryCsv(token) {
+  const res = await fetch(`${API_URL}/api/stats/history/export`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new ApiError('Không thể xuất file', res.status);
+  return res.blob();
 }
