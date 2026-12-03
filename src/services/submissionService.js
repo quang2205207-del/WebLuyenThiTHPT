@@ -18,7 +18,11 @@ function toSafeQuestion(q) {
     content: q.content,
     images: q.images || [],
     options: (q.options || []).map((o) => ({ text: o.text, image: o.image })),
-    weight: q.weight,
+statements: (q.statements || []).map((s) => ({
+  label: s.label,
+  content: s.content,
+})),
+weight: q.weight,
   };
 }
 
@@ -33,27 +37,66 @@ const isPastGrace = (submission, now = new Date()) =>
  * Trả về null nếu client không gửi answers; ngược lại mảng { question, selected } chỉ gồm câu có chọn.
  */
 function sanitizeAnswers(raw, questions) {
-  if (raw === undefined || raw === null) return null;
+  if (!raw) return [];
 
-  let entries;
-  if (Array.isArray(raw)) {
-    entries = raw.map((a) => [a && (a.question !== undefined ? a.question : a.questionId), a && a.selected]);
-  } else if (typeof raw === 'object') {
-    entries = Object.entries(raw);
-  } else {
-    throw new AppError('answers không hợp lệ', 400);
-  }
-  if (entries.length > 1000) throw new AppError('answers quá dài', 400);
+  const items = Array.isArray(raw)
+    ? raw
+    : Object.entries(raw).map(([question, selected]) => ({
+        question,
+        selected,
+      }));
 
-  const byId = new Map(questions.map((q) => [String(q._id), q]));
+  const byId = new Map(
+    questions.map((q) => [String(q._id), q])
+  );
+
   const result = new Map();
-  entries.forEach(([qid, selected]) => {
-    const q = byId.get(String(qid));
-    if (!q) return; // bỏ qua câu không thuộc đề
-    const sel = normalizeSelected(selected, q.options.length);
-    if (sel.length) result.set(String(q._id), sel);
-  });
-  return [...result].map(([question, selected]) => ({ question, selected }));
+
+  for (const item of items) {
+    const q = byId.get(String(item.question));
+
+    if (!q) continue;
+
+    const selected = item.selected;
+
+    if (q.type === 'short_answer') {
+      if (typeof selected === 'string' && selected.length > 0) {
+        result.set(String(q._id), selected);
+      }
+    } else if (q.type === 'true_false') {
+      if (
+        Array.isArray(selected) &&
+        selected.some((value) => typeof value === 'boolean')
+      ) {
+        result.set(
+          String(q._id),
+          selected.slice(0, 4).map((value) =>
+            typeof value === 'boolean' ? value : null
+          )
+        );
+      }
+    } else {
+      const normalized = normalizeSelected(
+        selected,
+        (q.options || []).length
+      );
+
+      if (normalized.length) {
+        result.set(String(q._id), normalized);
+      }
+    }
+  }
+
+  return [...result].map(([question, selected]) => ({
+    question,
+    selected,
+  }));
+}
+
+function cloneSelected(selected) {
+  if (Array.isArray(selected)) return [...selected];
+  if (typeof selected === 'string') return selected;
+  return [];
 }
 
 /**
@@ -66,9 +109,9 @@ async function finalizeSubmission(submission, { rawAnswers, now = new Date() } =
   const late = isPastGrace(submission, now);
 
   const saved = submission.answers.map((a) => ({
-    question: a.question,
-    selected: Array.from(a.selected || []),
-  }));
+  question: a.question,
+  selected: cloneSelected(a.selected),
+}));
   const fromClient = late ? null : sanitizeAnswers(rawAnswers, questions);
   const graded = gradeSubmission(questions, fromClient || saved);
 
@@ -127,9 +170,9 @@ function buildInProgressPayload(submission, exam, questions, now = new Date()) {
       remainingSeconds,
       durationSeconds: exam.durationMinutes * 60,
       answers: submission.answers.map((a) => ({
-        question: a.question,
-        selected: Array.from(a.selected || []),
-      })),
+  question: a.question,
+  selected: cloneSelected(a.selected),
+})),
     },
     exam: {
       id: exam._id,

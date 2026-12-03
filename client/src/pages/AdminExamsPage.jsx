@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 
@@ -956,7 +957,12 @@ export default function AdminExamsPage() {
               {exams.map((exam) => (
                 <tr key={exam._id}>
                   <td>
-                    <strong>{exam.title}</strong>
+                    <Link
+                      to={`/admin/exams/${exam._id}`}
+                      className="admin-exam-link"
+                    >
+                      {exam.title}
+                    </Link>
                   </td>
                   <td>{exam.subject?.name || "—"}</td>
                   <td>{exam.block?.code || "—"}</td>

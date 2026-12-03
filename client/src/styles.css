@@ -2759,3 +2759,23 @@ button.notebook-bookmark-tag span {
   .admin-question { padding: 12px; }
 }
 
+.admin-exam-link {
+  color: var(--primary, #2563eb);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-exam-link:hover {
+  text-decoration: underline;
+}
+
+.exam-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.exam-title-link:hover {
+  color: var(--primary, #2563eb);
+  text-decoration: underline;
+}

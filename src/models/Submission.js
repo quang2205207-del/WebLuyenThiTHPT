@@ -3,7 +3,10 @@ const mongoose = require('mongoose');
 const answerSchema = new mongoose.Schema(
   {
     question: { type: mongoose.Schema.Types.ObjectId, ref: 'Question', required: true },
-    selected: { type: [Number], default: [] },
+    selected: {
+  type: mongoose.Schema.Types.Mixed,
+  default: [],
+},
     // Các trường dưới chỉ có sau khi chấm
     isCorrect: Boolean,
     earned: Number,
