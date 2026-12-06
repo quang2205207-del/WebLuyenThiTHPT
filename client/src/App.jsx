@@ -4,6 +4,7 @@ import {
   Outlet,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 import { useAuth } from "./AuthContext";
@@ -37,6 +38,7 @@ import StatsPage from './pages/StatsPage';
 
 function AppShell() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -45,7 +47,9 @@ function AppShell() {
   }
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell${location.pathname.startsWith("/exam/") ? " exam-active" : ""}`}
+    >
       {/* Nền hoạt hình biểu tượng học tập bay lơ lửng */}
       <StudyBackground />
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { apiRequest } from "../api";
+import MathText from "../components/MathText";
 
 const QUESTION_TYPES = {
   single_choice: "Trắc nghiệm ABCD",
@@ -145,7 +146,9 @@ export default function ExamDetailPage() {
                 Dạng câu hỏi: {QUESTION_TYPES[question.type] || "Câu hỏi"}
               </p>
 
-              <div style={{ whiteSpace: "pre-wrap" }}>{question.content}</div>
+              <div>
+                <MathText>{question.content}</MathText>
+              </div>
 
               {(question.type === "single_choice" ||
                 question.type === "multiple_choice") && (
@@ -154,7 +157,9 @@ export default function ExamDetailPage() {
                     <div className="exam-detail-option" key={optionIndex}>
                       <strong>{String.fromCharCode(65 + optionIndex)}.</strong>
                       <span>
-                        {typeof option === "string" ? option : option.text}
+                        <MathText>
+                          {typeof option === "string" ? option : option.text}
+                        </MathText>
                       </span>
                     </div>
                   ))}
@@ -171,7 +176,9 @@ export default function ExamDetailPage() {
                             String.fromCharCode(97 + statementIndex)}
                           .
                         </strong>
-                        <span>{statement.content}</span>
+                        <span>
+                          <MathText>{statement.content}</MathText>
+                        </span>
                       </div>
                     ),
                   )}

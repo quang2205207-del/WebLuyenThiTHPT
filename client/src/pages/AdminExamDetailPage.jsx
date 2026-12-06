@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
+import MathText from "../components/MathText";
 
 export default function AdminExamDetailPage() {
   const { id } = useParams();
@@ -122,14 +123,14 @@ export default function AdminExamDetailPage() {
               Dạng câu hỏi: {getQuestionType(question.type)}
             </p>
 
-            <p style={{ whiteSpace: "pre-wrap" }}>{question.content}</p>
+            <MathText>{question.content}</MathText>
 
             {question.type === "true_false" && (
               <div className="admin-options">
                 {question.statements?.map((statement, i) => (
                   <div className="admin-option" key={i}>
                     <strong>{statement.label || "abcd"[i]}.</strong>
-                    <span>{statement.content}</span>
+                    <span><MathText>{statement.content}</MathText></span>
                     <strong>
                       {statement.answer === true ? "Đúng" : "Sai"}
                     </strong>
@@ -144,7 +145,7 @@ export default function AdminExamDetailPage() {
                 {question.options?.map((option, i) => (
                   <div className="admin-option" key={i}>
                     <strong>{String.fromCharCode(65 + i)}.</strong>
-                    <span>{option.text || option}</span>
+                    <span><MathText>{option.text || option}</MathText></span>
                     {question.correctAnswers?.includes(i) && (
                       <strong>✓ Đáp án đúng</strong>
                     )}
@@ -163,7 +164,7 @@ export default function AdminExamDetailPage() {
             {question.explanation && (
               <div>
                 <strong>Lời giải:</strong>
-                <p style={{ whiteSpace: "pre-wrap" }}>{question.explanation}</p>
+                <MathText>{question.explanation}</MathText>
               </div>
             )}
           </div>

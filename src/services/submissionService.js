@@ -37,7 +37,10 @@ const isPastGrace = (submission, now = new Date()) =>
  * Trả về null nếu client không gửi answers; ngược lại mảng { question, selected } chỉ gồm câu có chọn.
  */
 function sanitizeAnswers(raw, questions) {
-  if (!raw) return [];
+  if (raw === undefined || raw === null) return null;
+  if (!Array.isArray(raw) && (typeof raw !== 'object' || raw === null)) {
+    throw new AppError('answers phải là mảng hoặc object', 400);
+  }
 
   const items = Array.isArray(raw)
     ? raw
@@ -60,8 +63,8 @@ function sanitizeAnswers(raw, questions) {
     const selected = item.selected;
 
     if (q.type === 'short_answer') {
-      if (typeof selected === 'string' && selected.length > 0) {
-        result.set(String(q._id), selected);
+      if (typeof selected === 'string' && selected.trim().length > 0) {
+        result.set(String(q._id), selected.trim());
       }
     } else if (q.type === 'true_false') {
       if (
@@ -197,7 +200,12 @@ function buildResult(submission, exam, questions) {
       return {
         question: toSafeQuestion(q),
         selected: a.selected,
-        correctAnswers: q.correctAnswers,
+        correctAnswers:
+          q.type === 'true_false'
+            ? (q.statements || []).map((statement) => statement.answer)
+            : q.type === 'short_answer'
+              ? q.correctAnswer
+              : q.correctAnswers,
         isCorrect: a.isCorrect,
         earned: a.earned,
         weight: a.weight,
