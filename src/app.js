@@ -16,7 +16,10 @@ app.use(
   cors({
     // Cho phép các origin trong CLIENT_URL và công cụ không có origin (Postman, curl)
     origin(origin, callback) {
-      callback(null, !origin || config.clientUrls.includes(origin));
+      const isLocalDevelopmentOrigin =
+        config.env !== 'production' &&
+        /^http:\/\/(localhost|127\.0\.0\.1):(5173|3000)$/.test(origin || '');
+      callback(null, !origin || config.clientUrls.includes(origin) || isLocalDevelopmentOrigin);
     },
   }),
 );

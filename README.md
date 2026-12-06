@@ -19,6 +19,8 @@ npm run dev               # http://localhost:5000
 npm test                  # test logic chấm điểm, validate câu hỏi, các đường đi bị chặn
 ```
 
+Để thay câu placeholder trong 10 đề mẫu Toán, Lý, Hóa, Sinh và Tiếng Anh trong MongoDB local bằng câu luyện tập theo môn (không phải đề thi chính thức), chạy `npm run replace-placeholder-questions`.
+
 Tài khoản admin mặc định lấy từ `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` (mặc định `admin@example.com` / `Admin12345` — **hãy đổi trước khi deploy**).
 
 ## Quy ước chung
