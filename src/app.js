@@ -44,6 +44,7 @@
   app.use('/api/questions', require('./routes/questions'));
   app.use('/api/submissions', require('./routes/submissions'));
   app.use('/api/stats', require('./routes/stats'));
+  app.use('/api/stats', require('./routes/analytics'));
 
   app.use(notFound);
   app.use(errorHandler);

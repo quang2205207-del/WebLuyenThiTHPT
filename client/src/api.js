@@ -51,3 +51,32 @@ export const userApi = {
   changePassword: (token, details) =>
     apiRequest('/users/me/password', { token, method: 'PUT', body: JSON.stringify(details) }),
 };
+
+// ---- Phần của Tuấn: tìm kiếm/lọc đề, lịch sử, thống kê, xếp hạng ----
+const toQuery = (params = {}) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  return q ? `?${q}` : '';
+};
+
+export const examApi = {
+  list: (token, params) => apiRequest(`/exams${toQuery(params)}`, { token }),
+  filters: (token) => apiRequest('/exams/filters', { token }),
+};
+
+export const statsApi = {
+  history: (token, params) => apiRequest(`/stats/history${toQuery(params)}`, { token }),
+  overview: (token) => apiRequest('/stats/overview', { token }),
+  leaderboard: (token, params) => apiRequest(`/stats/leaderboard${toQuery(params)}`, { token }),
+  // routes/analytics.js
+  activity: (token) => apiRequest('/stats/activity', { token }),
+  examStats: (token, id) => apiRequest(`/stats/exams/${id}`, { token }),
+  recommendations: (token) => apiRequest('/stats/recommendations', { token }),
+  myRank: (token, params) => apiRequest(`/stats/leaderboard/me${toQuery(params)}`, { token }),
+};
+
+// Tải CSV: thẻ <a> không gửi được header Authorization nên dùng fetch + Blob
+export async function downloadHistoryCsv(token) {
+  const res = await fetch(`${API_URL}/api/stats/history/export`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new ApiError('Không thể xuất file', res.status);
+  return res.blob();
+}

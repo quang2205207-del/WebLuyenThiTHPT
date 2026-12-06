@@ -1,4 +1,3 @@
-
 const { URL_RE } = require('./validators');
 
 const QUESTION_TYPES = [

@@ -26,6 +26,14 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import AdminExamDetailPage from "./pages/AdminExamDetailPage";
 import ExamDetailPage from "./pages/ExamDetailPage";
 import TakeExamPage from "./pages/TakeExamPage";
+import ExamTakingPage from './pages/ExamTakingPage';
+import ExamResultPage from './pages/ExamResultPage';
+
+// Phần của Tuấn: thống kê, lịch sử, xếp hạng
+import ExamStatsPage from './pages/ExamStatsPage';
+import HistoryPage from './pages/HistoryPage';
+import LeaderboardPage from './pages/LeaderboardPage';
+import StatsPage from './pages/StatsPage';
 
 function AppShell() {
   const { user, logout } = useAuth();
@@ -48,24 +56,33 @@ function AppShell() {
             Luyện đề <strong>THPT</strong>
           </span>
         </Link>
+
         <nav className="nav-actions">
           {/* Nút chuyển chế độ Sáng / Cú đêm ôn thi */}
           <ThemeToggle />
 
+          <Link className="nav-link" to="/exams">Đề thi</Link>
+
           {user ? (
             <>
-              {user.role === "admin" && (
-                <Link className="nav-link" to="/admin">
-                  Quản trị
-                </Link>
-              )}
+              <Link className="nav-link" to="/history">Lịch sử</Link>
+              <Link className="nav-link" to="/stats">Thống kê</Link>
+              <Link className="nav-link" to="/leaderboard">Xếp hạng</Link>
+              {user.role === 'admin' && <Link className="nav-link" to="/admin">Quản trị</Link>}
               <Link className="nav-user" to="/profile">
                 <span className="nav-avatar">
-                  {(user.name || "H").trim().charAt(0).toUpperCase()}
+                  {(user.name || 'H').trim().charAt(0).toUpperCase()}
                 </span>
-                <span className="nav-user-name">{user.name}</span>
+
+                <span className="nav-user-name">
+                  {user.name}
+                </span>
               </Link>
-              <button className="button quiet" onClick={handleLogout}>
+
+              <button
+                className="button quiet"
+                onClick={handleLogout}
+              >
                 Đăng xuất
               </button>
             </>
@@ -118,11 +135,16 @@ function HomePage() {
             Ôn luyện theo ma trận đề mới nhất, phân tích điểm yếu và rèn luyện
             phản xạ phòng thi bấm giờ thực chiến.
           </p>
+
           {!loading && (
             <div className="hero-actions">
               {user ? (
-                <Link className="button primary large-btn" to="/exams">
-                  Bắt đầu luyện đề <span aria-hidden="true">→</span>
+                <Link
+                  className="button primary large-btn"
+                  to="/exams"
+                >
+                  Bắt đầu luyện đề
+                  <span aria-hidden="true"> →</span>
                 </Link>
               ) : (
                 <>
@@ -141,6 +163,7 @@ function HomePage() {
             thức 9+
           </div>
         </div>
+
         <div className="hero-visual">
           <div className="visual-orbit orbit-one" />
           <div className="visual-orbit orbit-two" />
@@ -150,7 +173,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Trạm Tiếp Sức Sĩ Tử (Lofi Chill, Thư Động Lực, Hộp Quà 10 Điểm, Mục Tiêu NV1) */}
+      {/* Trạm Tiếp Sức Sĩ Tử */}
       <StudyStation />
     </div>
   );
@@ -160,14 +183,25 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
+
+        {/* Trang chủ */}
         <Route index element={<HomePage />} />
+
+        {/* Danh sách đề thi */}
         <Route path="exams" element={<ExamsPage />} />
+        <Route path="exams/:id" element={<ExamDetailPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="exams/:id/take" element={<TakeExamPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="exam/:examId" element={<ExamTakingPage />} />
+          <Route path="exam-result/:submissionId" element={<ExamResultPage />} />
+          <Route path="exams/:id/stats" element={<ExamStatsPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="stats" element={<StatsPage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="admin" element={<AdminLayout />}>
@@ -178,12 +212,36 @@ export default function App() {
             <Route path="blocks" element={<AdminBlocksPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+
+        {/* Đường dẫn không tồn tại */}
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+
       </Route>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+
+      {/* Các trang xác thực */}
+      <Route
+        path="/login"
+        element={<LoginPage />}
+      />
+
+      <Route
+        path="/register"
+        element={<RegisterPage />}
+      />
+
+      <Route
+        path="/forgot-password"
+        element={<ForgotPasswordPage />}
+      />
+
+      <Route
+        path="/reset-password/:token"
+        element={<ResetPasswordPage />}
+      />
+
     </Routes>
   );
 }

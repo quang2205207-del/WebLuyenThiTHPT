@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 const { QUESTION_TYPES } = require('../utils/questionValidator');
 
