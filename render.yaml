@@ -15,5 +15,7 @@ services:
         generateValue: true
       - key: CLIENT_URL
         sync: false
+      - key: CLIENT_BASE_URL
+        sync: false
       - key: SUBMIT_GRACE_SECONDS
         value: "15"

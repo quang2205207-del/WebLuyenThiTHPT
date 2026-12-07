@@ -81,7 +81,7 @@ router.post(
     const rawToken = user.createResetToken();
     await user.save({ validateBeforeSave: false });
 
-    const link = `${config.clientUrls[0]}/reset-password/${rawToken}`;
+    const link = `${config.clientBaseUrl}/reset-password/${rawToken}`;
     let result = null; // null = lỗi khi gửi mail
     try {
       result = await sendResetPasswordEmail(user.email, link);

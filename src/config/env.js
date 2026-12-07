@@ -5,6 +5,14 @@ const toInt = (value, fallback) => {
   return Number.isFinite(n) ? n : fallback;
 };
 
+const clientUrls = (
+  process.env.CLIENT_URL ||
+  'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,https://quang2205207-del.github.io'
+)
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const config = {
   env: process.env.NODE_ENV || 'development',
   port: toInt(process.env.PORT, 5000),
@@ -14,10 +22,8 @@ const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   bcryptRounds: toInt(process.env.BCRYPT_ROUNDS, 12),
 
-  clientUrls: (process.env.CLIENT_URL || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,https://quang2205207-del.github.io')
-    .split(',')
-    .map((s) => s.trim().replace(/\/+$/, ''))
-    .filter(Boolean),
+  clientUrls,
+  clientBaseUrl: (process.env.CLIENT_BASE_URL || clientUrls[0] || '').replace(/\/+$/, ''),
 
   submitGraceSeconds: toInt(process.env.SUBMIT_GRACE_SECONDS, 15),
 

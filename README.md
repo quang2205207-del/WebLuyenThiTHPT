@@ -187,17 +187,17 @@ Bảng xếp hạng: có `exam` → xếp theo lần làm tốt nhất của m�
 
 ## Biến môi trường
 
-Xem `.env.example`. Bắt buộc: `MONGODB_URI`, `JWT_SECRET` (≥ 16 ký tự). Quan trọng: `CLIENT_URL` — danh sách origin của frontend được phép gọi API (CORS), cách nhau bằng dấu phẩy; phần tử đầu dùng để tạo link đặt lại mật khẩu (`<CLIENT_URL>/reset-password/<token>`). Quên mật khẩu cần SMTP (`SMTP_*`); chưa cấu hình thì ở dev link được in ra console.
+Xem `.env.example`. Bắt buộc: `MONGODB_URI`, `JWT_SECRET` (≥ 16 ký tự). `CLIENT_URL` là danh sách origin được phép gọi API (CORS), cách nhau bằng dấu phẩy. `CLIENT_BASE_URL` là URL frontend dùng để tạo link đặt lại mật khẩu; đặt biến này khi frontend chạy dưới đường dẫn con như GitHub Pages. Quên mật khẩu cần SMTP (`SMTP_*`); chưa cấu hình thì ở dev link được in ra console.
 
 ## Deploy (Quang)
 
 **API → Render** (khuyên dùng vì đây là server chạy liên tục):
 1. Tạo MongoDB Atlas, lấy connection string, thêm IP `0.0.0.0/0` (hoặc IP của Render) vào Network Access.
-2. Render → New → Blueprint, trỏ vào repo (đọc `render.yaml`). Điền `MONGODB_URI` và `CLIENT_URL` (URL Vercel của frontend, vd `https://ten-app.vercel.app`). `JWT_SECRET` được tự sinh.
+2. Render → New → Blueprint, trỏ vào repo (đọc `render.yaml`). Điền `MONGODB_URI`, `CLIENT_URL` và `CLIENT_BASE_URL`. Với GitHub Pages, dùng origin `https://quang2205207-del.github.io` cho `CLIENT_URL` và `https://quang2205207-del.github.io/WebLuyenThiTHPT` cho `CLIENT_BASE_URL`. `JWT_SECRET` được tự sinh.
 3. Chạy `npm run seed` một lần (từ máy bạn với `MONGODB_URI` trỏ vào Atlas, hoặc Shell của Render) để tạo admin.
 4. Gói free của Render ngủ sau một thời gian không dùng nên request đầu tiên chậm.
 
-**Frontend → Pages Github:** đặt biến môi trường trỏ tới URL API của Render (vd `VITE_API_URL`), và nhớ thêm URL Vercel vào `CLIENT_URL` của API. Preview deployment của Pages Github có URL khác nhau mỗi lần nên cần thêm vào `CLIENT_URL` nếu muốn gọi API từ đó.
+**Frontend → GitHub Pages:** workflow `.github/workflows/deploy-github-pages.yml` tự build và deploy khi có push lên `main`. URL public: `https://quang2205207-del.github.io/WebLuyenThiTHPT/`. Workflow đặt `VITE_API_URL` và base path cho GitHub Pages; nếu URL API thay đổi, cập nhật biến `VITE_API_URL` trong workflow.
 
 ### Frontend tài khoản
 
@@ -208,7 +208,7 @@ npm install --prefix client
 npm run dev --prefix client
 ```
 
-Tạo `client/.env.local` với `VITE_API_URL=http://localhost:5000` nếu API chạy ở URL khác. Khi deploy Pages Github, chọn `client/` làm Root Directory, framework preset `Vite`, và đặt `VITE_API_URL` thành URL API Render (không thêm `/api`). Pages Github dùng `client/Pages Github.json` để chuyển các URL frontend về ứng dụng SPA. Những màn hình có sẵn: đăng nhập, đăng ký, quên/đặt lại mật khẩu, hồ sơ và đổi mật khẩu. `/admin` chỉ cho vai trò Admin; API vẫn là nơi kiểm tra quyền cuối cùng.
+Tạo `client/.env.local` với `VITE_API_URL=http://localhost:5000` nếu API chạy ở URL khác. Khi deploy GitHub Pages, không cần cấu hình Root Directory riêng; workflow trong repo xử lý build, SPA fallback và deploy. Những màn hình có sẵn: đăng nhập, đăng ký, quên/đặt lại mật khẩu, hồ sơ và đổi mật khẩu. `/admin` chỉ cho vai trò Admin; API vẫn là nơi kiểm tra quyền cuối cùng.
 
 ## Cấu trúc thư mục
 
