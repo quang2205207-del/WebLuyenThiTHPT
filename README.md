@@ -25,7 +25,7 @@ Tài khoản admin mặc định lấy từ `ADMIN_EMAIL` / `ADMIN_PASSWORD` tro
 
 ## Quy ước chung
 
-**Xác thực:** gửi header `Authorization: Bearer <token>`. Token nhận được khi đăng ký / đăng nhập / đặt lại mật khẩu / đổi mật khẩu. Frontend (Vercel) và API (Render) khác domain nên dùng Bearer token, không dùng cookie.
+**Xác thực:** gửi header `Authorization: Bearer <token>`. Token nhận được khi đăng ký / đăng nhập / đặt lại mật khẩu / đổi mật khẩu. Frontend (Pages Github) và API (Render) khác domain nên dùng Bearer token, không dùng cookie.
 
 **Phản hồi thành công**
 ```json
