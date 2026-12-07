@@ -197,7 +197,7 @@ Xem `.env.example`. Bắt buộc: `MONGODB_URI`, `JWT_SECRET` (≥ 16 ký tự).
 3. Chạy `npm run seed` một lần (từ máy bạn với `MONGODB_URI` trỏ vào Atlas, hoặc Shell của Render) để tạo admin.
 4. Gói free của Render ngủ sau một thời gian không dùng nên request đầu tiên chậm.
 
-**Frontend → Vercel:** đặt biến môi trường trỏ tới URL API của Render (vd `VITE_API_URL`), và nhớ thêm URL Vercel vào `CLIENT_URL` của API. Preview deployment của Vercel có URL khác nhau mỗi lần nên cần thêm vào `CLIENT_URL` nếu muốn gọi API từ đó.
+**Frontend → Pages Github:** đặt biến môi trường trỏ tới URL API của Render (vd `VITE_API_URL`), và nhớ thêm URL Vercel vào `CLIENT_URL` của API. Preview deployment của Pages Github có URL khác nhau mỗi lần nên cần thêm vào `CLIENT_URL` nếu muốn gọi API từ đó.
 
 ### Frontend tài khoản
 
@@ -208,7 +208,7 @@ npm install --prefix client
 npm run dev --prefix client
 ```
 
-Tạo `client/.env.local` với `VITE_API_URL=http://localhost:5000` nếu API chạy ở URL khác. Khi deploy Vercel, chọn `client/` làm Root Directory, framework preset `Vite`, và đặt `VITE_API_URL` thành URL API Render (không thêm `/api`). Vercel dùng `client/vercel.json` để chuyển các URL frontend về ứng dụng SPA. Những màn hình có sẵn: đăng nhập, đăng ký, quên/đặt lại mật khẩu, hồ sơ và đổi mật khẩu. `/admin` chỉ cho vai trò Admin; API vẫn là nơi kiểm tra quyền cuối cùng.
+Tạo `client/.env.local` với `VITE_API_URL=http://localhost:5000` nếu API chạy ở URL khác. Khi deploy Pages Github, chọn `client/` làm Root Directory, framework preset `Vite`, và đặt `VITE_API_URL` thành URL API Render (không thêm `/api`). Pages Github dùng `client/Pages Github.json` để chuyển các URL frontend về ứng dụng SPA. Những màn hình có sẵn: đăng nhập, đăng ký, quên/đặt lại mật khẩu, hồ sơ và đổi mật khẩu. `/admin` chỉ cho vai trò Admin; API vẫn là nơi kiểm tra quyền cuối cùng.
 
 ## Cấu trúc thư mục
 
