@@ -21,8 +21,8 @@ function normalizeSelected(selected, optionCount) {
  *  điểm = (tổng hệ số các câu đúng / tổng hệ số cả đề) × 10
  * Câu nhiều đáp án: chỉ tính đúng khi chọn khớp hoàn toàn tập đáp án đúng (không chấm điểm từng phần).
  *
- * @param {Array<{_id, options, correctAnswers, weight}>} questions
- * @param {Array<{question, selected}>} answers
+ * @param {Array<{_id, type, options, correctAnswers, correctAnswer, statements, weight}>} questions
+ * @param {Array<{question, selected: number[] | boolean[] | string}>} answers
  */
 function gradeSubmission(questions, answers) {
   const given = new Map((answers || []).map((a) => [String(a.question), a]));
@@ -33,13 +33,49 @@ function gradeSubmission(questions, answers) {
 
   const graded = questions.map((q) => {
     const a = given.get(String(q._id));
-    const selected = normalizeSelected(a && Array.from(a.selected || []), q.options.length);
-    const correctSet = [...q.correctAnswers].sort((x, y) => x - y);
-    const isCorrect = selected.length > 0 && sameSet(selected, correctSet);
+    let selected;
+    let isCorrect = false;
+
+    if (q.type === 'short_answer') {
+      selected = typeof (a && a.selected) === 'string' ? a.selected.trim() : '';
+      const selectedNumber = selected === '' ? NaN : Number(selected);
+      const correctNumber = Number(q.correctAnswer);
+      isCorrect =
+        Number.isFinite(selectedNumber) &&
+        Number.isFinite(correctNumber) &&
+        selectedNumber === correctNumber;
+    } else if (q.type === 'true_false') {
+      const statementCount = (q.statements || []).length;
+      selected = Array.isArray(a && a.selected)
+        ? a.selected.slice(0, statementCount).map((value) =>
+            typeof value === 'boolean' ? value : null,
+          )
+        : [];
+      const hasAnswer = selected.some((value) => typeof value === 'boolean');
+      isCorrect =
+        hasAnswer &&
+        selected.length === statementCount &&
+        selected.every(
+          (value, index) =>
+            typeof value === 'boolean' && value === q.statements[index].answer,
+        );
+    } else {
+      selected = normalizeSelected(
+        a && Array.isArray(a.selected) ? a.selected : [],
+        (q.options || []).length,
+      );
+      const correctSet = [...(q.correctAnswers || [])].sort((x, y) => x - y);
+      isCorrect = selected.length > 0 && sameSet(selected, correctSet);
+    }
+
     const weight = q.weight;
 
     total += weight;
-    if (selected.length > 0) answeredCount += 1;
+    const hasAnswer =
+      typeof selected === 'string'
+        ? selected.length > 0
+        : selected.some((value) => value !== null && value !== undefined);
+    if (hasAnswer) answeredCount += 1;
     if (isCorrect) {
       earned += weight;
       correctCount += 1;

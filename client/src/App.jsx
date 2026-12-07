@@ -1,23 +1,34 @@
-import { Link, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
-import { useAuth } from './AuthContext';
-import ProtectedRoute from './components/ProtectedRoute';
-import StudyBackground from './components/StudyBackground';
-import StudyNotebookCard from './components/StudyNotebookCard';
-import StudyStation from './components/StudyStation';
-import ThemeToggle from './components/ThemeToggle';
-import AdminPage from './pages/AdminPage';
-import AdminBlocksPage from './pages/AdminBlocksPage';
-import AdminExamsPage from './pages/AdminExamsPage';
-import AdminLayout from './pages/AdminLayout';
-import AdminSubjectsPage from './pages/AdminSubjectsPage';
-import ExamsPage from './pages/ExamsPage';
+import {
+  Link,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { useAuth } from "./AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import StudyBackground from "./components/StudyBackground";
+import StudyNotebookCard from "./components/StudyNotebookCard";
+import StudyStation from "./components/StudyStation";
+import ThemeToggle from "./components/ThemeToggle";
+import AdminPage from "./pages/AdminPage";
+import AdminBlocksPage from "./pages/AdminBlocksPage";
+import AdminExamsPage from "./pages/AdminExamsPage";
+import AdminLayout from "./pages/AdminLayout";
+import AdminSubjectsPage from "./pages/AdminSubjectsPage";
+import ExamsPage from "./pages/ExamsPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import LoginPage from "./pages/LoginPage";
+import ProfilePage from "./pages/ProfilePage";
+import RegisterPage from "./pages/RegisterPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import AdminExamDetailPage from "./pages/AdminExamDetailPage";
+import ExamDetailPage from "./pages/ExamDetailPage";
+import TakeExamPage from "./pages/TakeExamPage";
 import ExamTakingPage from './pages/ExamTakingPage';
 import ExamResultPage from './pages/ExamResultPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import LoginPage from './pages/LoginPage';
-import ProfilePage from './pages/ProfilePage';
-import RegisterPage from './pages/RegisterPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
 
 // Phần của Tuấn: thống kê, lịch sử, xếp hạng
 import ExamStatsPage from './pages/ExamStatsPage';
@@ -27,22 +38,27 @@ import StatsPage from './pages/StatsPage';
 
 function AppShell() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
 
   function handleLogout() {
     logout();
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   }
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell${location.pathname.startsWith("/exam/") ? " exam-active" : ""}`}
+    >
       {/* Nền hoạt hình biểu tượng học tập bay lơ lửng */}
       <StudyBackground />
 
       <header className="topbar">
         <Link to="/" className="brand">
           <span className="brand-mark">L</span>
-          <span>Luyện đề <strong>THPT</strong></span>
+          <span>
+            Luyện đề <strong>THPT</strong>
+          </span>
         </Link>
 
         <nav className="nav-actions">
@@ -79,7 +95,6 @@ function AppShell() {
               <Link className="nav-link" to="/login">
                 Đăng nhập
               </Link>
-
               <Link className="button primary small" to="/register">
                 Tạo tài khoản
               </Link>
@@ -87,19 +102,15 @@ function AppShell() {
           )}
         </nav>
       </header>
-
       <main className="main-content">
         <Outlet />
       </main>
-
       <footer className="site-footer">
         <span>
-          © {new Date().getFullYear()} Luyện đề THPT • Sĩ tử 2k... Quyết Đỗ Nguyện Vọng 1
+          © {new Date().getFullYear()} Luyện đề THPT • Sĩ tử 2k... Quyết Đỗ
+          Nguyện Vọng 1
         </span>
-
-        <span>
-          Học chắc từng ngày ✦ Vững vàng phòng thi
-        </span>
+        <span>Học chắc từng ngày ✦ Vững vàng phòng thi</span>
       </footer>
 
       {/* Huy hiệu tiếp sức sĩ tử nổi ở góc phải */}
@@ -118,19 +129,15 @@ function HomePage() {
     <div className="homepage-wrapper">
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow">
-            🚀 Nền tảng luyện thi THPT Quốc Gia
-          </div>
-
+          <div className="eyebrow">🚀 Nền tảng luyện thi THPT Quốc Gia</div>
           <h1>
             Chạm gần hơn đến
             <br />
             <span>cánh cổng Đại học.</span>
           </h1>
-
           <p className="muted">
-            Ôn luyện theo ma trận đề mới nhất, phân tích điểm yếu
-            và rèn luyện phản xạ phòng thi bấm giờ thực chiến.
+            Ôn luyện theo ma trận đề mới nhất, phân tích điểm yếu và rèn luyện
+            phản xạ phòng thi bấm giờ thực chiến.
           </p>
 
           {!loading && (
@@ -145,28 +152,19 @@ function HomePage() {
                 </Link>
               ) : (
                 <>
-                  <Link
-                    className="button primary"
-                    to="/register"
-                  >
-                    Bắt đầu miễn phí
-                    <span aria-hidden="true"> →</span>
+                  <Link className="button primary" to="/register">
+                    Bắt đầu miễn phí <span aria-hidden="true">→</span>
                   </Link>
-
-                  <Link
-                    className="button secondary"
-                    to="/login"
-                  >
+                  <Link className="button secondary" to="/login">
                     Tôi đã có tài khoản
                   </Link>
                 </>
               )}
             </div>
           )}
-
           <div className="hero-footnote">
-            <span className="status-dot" />
-            Tiến bộ mỗi ngày • Vững vàng kiến thức 9+
+            <span className="status-dot" /> Tiến bộ mỗi ngày • Vững vàng kiến
+            thức 9+
           </div>
         </div>
 
@@ -195,23 +193,25 @@ export default function App() {
 
         {/* Danh sách đề thi */}
         <Route path="exams" element={<ExamsPage />} />
+        <Route path="exams/:id" element={<ExamDetailPage />} />
 
-        {/* Các trang yêu cầu đăng nhập */}
         <Route element={<ProtectedRoute />}>
-<Route path="profile" element={<ProfilePage />} />
-<Route path="exam/:examId" element={<ExamTakingPage />} />
-<Route path="exam-result/:submissionId" element={<ExamResultPage />} />
-<Route path="exams/:id/stats" element={<ExamStatsPage />} />
-<Route path="history" element={<HistoryPage />} />
-<Route path="stats" element={<StatsPage />} />
-<Route path="leaderboard" element={<LeaderboardPage />} />
+          <Route path="exams/:id/take" element={<TakeExamPage />} />
         </Route>
-
-        {/* Trang quản trị */}
-        <Route element={<ProtectedRoute roles={['admin']} />}>
+        <Route element={<ProtectedRoute />}>
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="exam/:examId" element={<ExamTakingPage />} />
+          <Route path="exam-result/:submissionId" element={<ExamResultPage />} />
+          <Route path="exams/:id/stats" element={<ExamStatsPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="stats" element={<StatsPage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={["admin"]} />}>
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminPage />} />
             <Route path="exams" element={<AdminExamsPage />} />
+            <Route path="exams/:id" element={<AdminExamDetailPage />} />
             <Route path="subjects" element={<AdminSubjectsPage />} />
             <Route path="blocks" element={<AdminBlocksPage />} />
           </Route>

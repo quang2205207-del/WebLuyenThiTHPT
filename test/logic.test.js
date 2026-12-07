@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { gradeSubmission } = require('../src/utils/grading');
 const { validateQuestion } = require('../src/utils/questionValidator');
-const { sanitizeAnswers } = require('../src/services/submissionService');
+const { buildResult, sanitizeAnswers } = require('../src/services/submissionService');
 const { validateQuestionList } = require('../src/services/examService');
 
 const opts = (n) => Array.from({ length: n }, (_, i) => ({ text: `Đáp án ${i}` }));
@@ -61,6 +61,51 @@ test('điểm làm tròn 2 chữ số khi hệ số lẻ', () => {
   ];
   const r = gradeSubmission(qs, [{ question: 'a', selected: [0] }]);
   assert.equal(r.score, 2); // 0.5 / 2.5 × 10
+});
+
+test('chấm đúng câu trả lời ngắn theo giá trị số, không phụ thuộc định dạng thập phân', () => {
+  const q = {
+    _id: 'short',
+    type: 'short_answer',
+    correctAnswer: '2.5',
+    weight: 1,
+  };
+  const correct = gradeSubmission([q], [
+    { question: 'short', selected: ' 2.50 ' },
+  ]);
+  assert.equal(correct.score, 10);
+  assert.equal(correct.answers[0].selected, '2.50');
+
+  const invalid = gradeSubmission([q], [
+    { question: 'short', selected: '2,5' },
+  ]);
+  assert.equal(invalid.score, 0);
+});
+
+test('chấm đúng/sai theo từng ý và không coi câu trả lời thiếu là đúng', () => {
+  const q = {
+    _id: 'tf',
+    type: 'true_false',
+    statements: [
+      { answer: true },
+      { answer: false },
+      { answer: true },
+      { answer: false },
+    ],
+    weight: 1,
+  };
+  const correct = gradeSubmission([q], [
+    { question: 'tf', selected: [true, false, true, false] },
+  ]);
+  assert.equal(correct.score, 10);
+  assert.equal(correct.answeredCount, 1);
+
+  const partial = gradeSubmission([q], [
+    { question: 'tf', selected: [true, false, true] },
+  ]);
+  assert.equal(partial.score, 0);
+  assert.equal(partial.answeredCount, 1);
+  assert.equal(partial.answers[0].isCorrect, false);
 });
 
 test('validate câu hỏi hợp lệ: single_choice', () => {
@@ -143,4 +188,57 @@ test('sanitizeAnswers nhận cả dạng mảng và dạng map, bỏ câu lạ',
   assert.deepEqual(sanitizeAnswers({ q2: [3, 3, 9], q1: [] }, qs), [{ question: 'q2', selected: [3] }]);
   assert.equal(sanitizeAnswers(undefined, qs), null);
   assert.throws(() => sanitizeAnswers('abc', qs), (err) => err.statusCode === 400);
+});
+
+test('sanitizeAnswers lưu đáp án trả lời ngắn và đúng/sai, bỏ câu trả lời ngắn rỗng', () => {
+  const qs = [
+    { _id: 'short', type: 'short_answer' },
+    { _id: 'tf', type: 'true_false' },
+  ];
+  assert.deepEqual(
+    sanitizeAnswers(
+      { short: ' 12.5 ', tf: [true, false, true, false] },
+      qs,
+    ),
+    [
+      { question: 'short', selected: '12.5' },
+      { question: 'tf', selected: [true, false, true, false] },
+    ],
+  );
+  assert.deepEqual(sanitizeAnswers({ short: '   ' }, qs), []);
+});
+
+test('buildResult trả đáp án đúng theo từng dạng câu hỏi', () => {
+  const questions = [
+    {
+      _id: 'short',
+      type: 'short_answer',
+      content: 'Tính x',
+      correctAnswer: '12',
+      options: [],
+    },
+    {
+      _id: 'tf',
+      type: 'true_false',
+      content: 'Đúng sai',
+      statements: [
+        { label: 'a', content: 'Ý a', answer: true },
+        { label: 'b', content: 'Ý b', answer: false },
+      ],
+      options: [],
+    },
+  ];
+  const result = buildResult(
+    {
+      answers: [
+        { question: 'short', selected: '12', isCorrect: true },
+        { question: 'tf', selected: [true, false], isCorrect: true },
+      ],
+    },
+    null,
+    questions,
+  );
+  assert.equal(result.details[0].correctAnswers, '12');
+  assert.deepEqual(result.details[1].correctAnswers, [true, false]);
+  assert.equal('answer' in result.details[1].question.statements[0], false);
 });

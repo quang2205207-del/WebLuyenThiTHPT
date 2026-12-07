@@ -129,7 +129,9 @@ router.put(
       throw new AppError('Đã hết giờ làm bài', 409, { code: 'TIME_UP' });
     }
 
-    const questions = await Question.find({ exam: submission.exam }).select('_id options').lean();
+    const questions = await Question.find({ exam: submission.exam })
+  .select('_id type options')
+  .lean();
     const answers = sanitizeAnswers(body.answers, questions) || [];
     await Submission.updateOne({ _id: submission._id, status: 'in_progress' }, { $set: { answers } });
 

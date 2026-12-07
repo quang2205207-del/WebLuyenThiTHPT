@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/admin-exam-management
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,7 @@ jobs:
         working-directory: client
         env:
           VITE_API_URL: https://exam-api.onrender.com
+          VITE_BASE_PATH: /WebLuyenThiTHPT/
         run: |
           npm run build
           cp dist/index.html dist/404.html

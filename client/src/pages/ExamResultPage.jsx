@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { apiRequest } from "../api";
+import MathText from "../components/MathText";
 
 export default function ExamResultPage() {
   const { submissionId } = useParams();
@@ -56,8 +57,16 @@ export default function ExamResultPage() {
   }
 
   // Chuyển đáp án từ số sang chữ A, B, C, D
-  function formatAnswers(answers) {
-    if (!answers || answers.length === 0) {
+  function hasAnswer(answer) {
+    if (typeof answer === "string") return answer.trim().length > 0;
+    if (Array.isArray(answer)) {
+      return answer.some((value) => value !== null && value !== undefined);
+    }
+    return false;
+  }
+
+  function formatChoiceAnswers(answers) {
+    if (!Array.isArray(answers) || answers.length === 0) {
       return "Chưa trả lời";
     }
 
@@ -96,11 +105,11 @@ export default function ExamResultPage() {
     }
 
     if (filter === "wrong") {
-      return !item.isCorrect && item.selected?.length > 0;
+      return !item.isCorrect && hasAnswer(item.selected);
     }
 
     if (filter === "unanswered") {
-      return !item.selected?.length;
+      return !hasAnswer(item.selected);
     }
 
     return true;
@@ -225,7 +234,7 @@ export default function ExamResultPage() {
       {filteredDetails.map((item) => {
         const question = item.question;
 
-        const unanswered = !item.selected?.length;
+        const unanswered = !hasAnswer(item.selected);
 
         const status = unanswered
           ? "Chưa trả lời"
@@ -255,7 +264,7 @@ export default function ExamResultPage() {
               </strong>
             </div>
 
-            <h4>{question.content}</h4>
+            <h4><MathText>{question.content}</MathText></h4>
 
             {(question.images || []).map((image, index) => (
               <img
@@ -266,64 +275,91 @@ export default function ExamResultPage() {
               />
             ))}
 
-            {question.options.map((option, index) => {
-              const isCorrect =
-                item.correctAnswers.includes(index);
+            {question.type === "true_false" ? (
+              <div>
+                {(question.statements || []).map((statement, index) => (
+                  <div key={`${statement.label}-${index}`} style={styles.option}>
+                    <strong>{statement.label?.toUpperCase() || String.fromCharCode(65 + index)}. </strong>
+                    <MathText>{statement.content}</MathText>
+                    <p>
+                      Bạn chọn:{" "}
+                      <strong style={{ color: statusColor }}>
+                        {typeof item.selected?.[index] === "boolean"
+                          ? item.selected[index] ? "Đúng" : "Sai"
+                          : "Chưa trả lời"}
+                      </strong>
+                      {" · "}Đáp án đúng:{" "}
+                      <strong style={{ color: "#16a34a" }}>
+                        {item.correctAnswers[index] ? "Đúng" : "Sai"}
+                      </strong>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : question.type === "short_answer" ? (
+              <div>
+                <p>
+                  Bạn trả lời:{" "}
+                  <strong style={{ color: statusColor }}>
+                    {hasAnswer(item.selected) ? item.selected : "Chưa trả lời"}
+                  </strong>
+                </p>
+                <p>
+                  Đáp án đúng:{" "}
+                  <strong style={{ color: "#16a34a" }}>
+                    {item.correctAnswers}
+                  </strong>
+                </p>
+              </div>
+            ) : (
+              <div>
+                {(question.options || []).map((option, index) => {
+                  const isCorrect = item.correctAnswers.includes(index);
+                  const isSelected = item.selected?.includes(index);
+                  const background = isCorrect
+                    ? "#dcfce7"
+                    : isSelected
+                      ? "#fee2e2"
+                      : "#f8fafc";
+                  const borderColor = isCorrect
+                    ? "#16a34a"
+                    : isSelected
+                      ? "#dc2626"
+                      : "#e2e8f0";
 
-              const isSelected =
-                item.selected?.includes(index);
-
-              let background = "#f8fafc";
-              let borderColor = "#e2e8f0";
-
-              if (isCorrect) {
-                background = "#dcfce7";
-                borderColor = "#16a34a";
-              } else if (isSelected) {
-                background = "#fee2e2";
-                borderColor = "#dc2626";
-              }
-
-              return (
-                <div
-                  key={index}
-                  style={{
-                    ...styles.option,
-                    background,
-                    borderColor,
-                  }}
-                >
-                  {String.fromCharCode(65 + index)}.{" "}
-                  {option.text}
-
-                  {isCorrect && " ✓"}
-
-                  {isSelected && " (Bạn chọn)"}
-
-                  {option.image && (
-                    <img
-                      src={option.image}
-                      alt="Hình đáp án"
-                      style={styles.image}
-                    />
-                  )}
-                </div>
-              );
-            })}
-
-            <p>
-              Bạn chọn:{" "}
-              <strong style={{ color: statusColor }}>
-                {formatAnswers(item.selected)}
-              </strong>
-            </p>
-
-            <p>
-              Đáp án đúng:{" "}
-              <strong style={{ color: "#16a34a" }}>
-                {formatAnswers(item.correctAnswers)}
-              </strong>
-            </p>
+                  return (
+                    <div
+                      key={index}
+                      style={{ ...styles.option, background, borderColor }}
+                    >
+                      {String.fromCharCode(65 + index)}.{" "}
+                      <MathText>{option.text}</MathText>
+                      {isCorrect && " ✓"}
+                      {isSelected && " (Bạn chọn)"}
+                      {option.image && (
+                        <img
+                          src={option.image}
+                          alt="Hình đáp án"
+                          style={styles.image}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+                <p>
+                  Bạn chọn:{" "}
+                  <strong style={{ color: statusColor }}>
+                    {formatChoiceAnswers(item.selected)}
+                  </strong>
+                </p>
+                <p>
+                  Đáp án đúng:{" "}
+                  <strong style={{ color: "#16a34a" }}>
+                    {formatChoiceAnswers(item.correctAnswers)}
+                  </strong>
+                </p>
+              </div>
+            )}
 
             <p>
               Hệ số đạt được: {item.earned}/{item.weight}

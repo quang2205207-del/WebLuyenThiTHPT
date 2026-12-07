@@ -159,6 +159,7 @@ router.get(
 // ---------- Chi tiết ----------
 
 // GET /api/exams/:id — thông tin đề; admin nhận thêm toàn bộ câu hỏi kèm đáp án để sửa
+
 router.get(
   '/:id',
   optionalAuth,
@@ -169,7 +170,24 @@ router.get(
           .populate('subject', 'name code')
           .populate('block', 'name code')
           .lean();
-    if (!exam || (!exam.isPublished && !isAdmin(req))) throw new AppError('Không tìm thấy đề thi', 404);
+
+    if (!exam || (!exam.isPublished && !isAdmin(req))) {
+      throw new AppError('Không tìm thấy đề thi', 404);
+    }
+
+    // Client chỉ nhận nội dung câu hỏi và các lựa chọn,
+    // không nhận đáp án đúng hoặc lời giải.
+    if (!isAdmin(req)) {
+      const questions = await Question.find({ exam: exam._id })
+        .select(
+          'order type content images options.text options.image statements.label statements.content weight'
+        )
+        .sort({ order: 1, _id: 1 })
+        .lean();
+
+      exam.questions = questions;
+    }
+
     sendOk(res, exam);
   }),
 );
